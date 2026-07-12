@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>543325241068-rpvc8gddj8p8tchjd0ets24pmdle5foj.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.543325241068-rpvc8gddj8p8tchjd0ets24pmdle5foj</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>543325241068-2g04tivm0ag2df8b8t81s3d7kr1cruvc.apps.googleusercontent.com</string>
+	<key>API_KEY</key>
+	<string>AIzaSyCW9BF0upYWqtF1vF1RvjPoh6a4j7UPp40</string>
+	<key>GCM_SENDER_ID</key>
+	<string>543325241068</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.travelmate.travel.app</string>
+	<key>PROJECT_ID</key>
+	<string>attendance-management-sy-bd297</string>
+	<key>STORAGE_BUCKET</key>
+	<string>attendance-management-sy-bd297.appspot.com</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:543325241068:ios:2a9a361ecae2e7c61cefc9</string>
+</dict>
+</plist>

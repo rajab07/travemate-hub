@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "164518304856",
+    "project_id": "tourist-app-9eddf",
+    "storage_bucket": "tourist-app-9eddf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:164518304856:android:39fb898ecc99363c3dbe2d",
+        "android_client_info": {
+          "package_name": "com.travelmate.travel.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB_ZafjdHXRWeIuUh-XV1Kus1vssuTl_Qs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

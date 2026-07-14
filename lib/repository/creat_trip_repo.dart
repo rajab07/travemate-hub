@@ -35,7 +35,6 @@
 // //   }
 // // }
 
-
 import 'dart:developer';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -63,15 +62,14 @@ class CreatTripRepo {
     });
   }
 
-  /// Get all active trips - FIXED
+  /// Get all trips
   Future<List<Trip>> activeTripsGet() async {
     try {
       final snapshot = await _firestore
-          .collection("trips")  
-          .where("isActive", isEqualTo: true)
+          .collection("created_trip_by_guide")
           .get();
 
-      log("📊 Active trips found: ${snapshot.docs.length}");
+      log("📊 Guide trips found: ${snapshot.docs.length}");
 
       final trips = <Trip>[];
       
@@ -79,19 +77,23 @@ class CreatTripRepo {
         final json = doc.data();
         log("Trip data: $json");
         try {
-          // ✅ Pass the document ID as tripId
           final trip = Trip.fromJson(json, docId: doc.id);
           trips.add(trip);
+          
+          if (trip.tripImageBase64 != null && trip.tripImageBase64!.isNotEmpty) {
+            log("✅ Trip ${trip.location} has image");
+          } else {
+            log("⚠️ Trip ${trip.location} has NO image");
+          }
         } catch (e) {
           log("Error parsing trip: $e");
-          // Skip if error
         }
       }
 
-      log("✅ Successfully parsed ${trips.length} active trips");
+      log("✅ Successfully parsed ${trips.length} guide trips");
       return trips;
     } catch (e) {
-      log("❌ Error fetching active trips: $e");
+      log("❌ Error fetching guide trips: $e");
       return [];
     }
   }

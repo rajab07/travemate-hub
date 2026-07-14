@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:turist_app/autj_view/michal_turist_profile.dart';
 import 'package:turist_app/autj_view/notification_page.dart';
@@ -6,6 +7,7 @@ import 'package:turist_app/components/custom_text_button.dart';
 import 'package:turist_app/components/inter_text.dart';
 import 'package:turist_app/components/popin_text.dart';
 import 'package:turist_app/repository/creat_trip_repo.dart';
+import 'package:turist_app/model/trip_model.dart';
 import 'package:turist_app/utils/app_colors.dart';
 
 class ActiveTrip extends StatefulWidget {
@@ -71,16 +73,12 @@ class _ActiveTripState extends State<ActiveTrip> {
                   color: AppColors.black,
                   fw: FontWeight.w600,
                 ),
-                InkWell(
-                  onTap: () => {setState(() {})},
-                  child: Image.asset('assets/icon.png'),
-                ),
               ],
             ),
           ),
 
           Expanded(
-            child: FutureBuilder(
+            child: FutureBuilder<List<Trip>>(
               future: CreatTripRepo().activeTripsGet(),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
@@ -118,87 +116,63 @@ class _ActiveTripState extends State<ActiveTrip> {
                         children: [
                           Stack(
                             children: [
-                              Stack(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(12),
-                                    ),
-                                    child: Image.asset(
-                                      'assets/swizerland3.png',
-                                      fit: BoxFit.cover,
-                                      width: double.infinity,
-                                      height: 120,
-                                    ),
-                                  ),
-
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 10,
-                                    ),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                          ),
-                                          child: ClipOval(
-                                            child: Image.asset(
-                                              'assets/maria.png',
-                                              width: 36,
-                                              height: 36,
-                                              fit: BoxFit.cover,
-                                            ),
-                                          ),
-                                        ),
-
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              inter(
-                                                text: 'Planned by',
-                                                fontSize: 12,
-                                                color: AppColors.white,
-                                                fw: FontWeight.w400,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                              inter(
-                                                text: trip.username,
-                                                fontSize: 12,
-                                                color: AppColors.white,
-                                                fw: FontWeight.w400,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                              // ✅ Trip Image - Load from Firestore
+                              ClipRRect(
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(12),
+                                ),
+                                child: _buildTripImage(trip.tripImageBase64),
                               ),
 
-                              // Positioned(
-                              //   top: 3,
-                              //   right: 1,
-                              //   child: IconButton(
-                              //     // constraints: const BoxConstraints(),
-                              //     onPressed: () {
-                              //       if (trip == null) return;
-                              //     },
-                              //     icon: Icon(
-                              //       Icons.favorite_outline,
-                              //       color: AppColors.white,
-                              //       size: 22,
-                              //     ),
-                              //   ),
-                              // ),
+                              // User info overlay
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                      child: ClipOval(
+                                        child: Image.asset(
+                                          'assets/maria.png',
+                                          width: 36,
+                                          height: 36,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    ),
+
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          inter(
+                                            text: 'Planned by',
+                                            fontSize: 12,
+                                            color: AppColors.white,
+                                            fw: FontWeight.w400,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          inter(
+                                            text: trip.username ?? 'Unknown',
+                                            fontSize: 12,
+                                            color: AppColors.white,
+                                            fw: FontWeight.w400,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
 
@@ -208,17 +182,18 @@ class _ActiveTripState extends State<ActiveTrip> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  // mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    popintext(
-                                      text: trip.location.toString(),
-                                      fontSize: 12,
-                                      color: AppColors.black,
-                                      fw: FontWeight.w500,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                    Expanded(
+                                      child: popintext(
+                                        text: trip.location.toString(),
+                                        fontSize: 12,
+                                        color: AppColors.black,
+                                        fw: FontWeight.w500,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                    SizedBox(width: screenWidth * 0.06),
+                                    const SizedBox(width: 4),
                                     popintext(
                                       text: trip.members.toString(),
                                       fontSize: 12,
@@ -248,12 +223,10 @@ class _ActiveTripState extends State<ActiveTrip> {
                                   children: [
                                     popintext(
                                       text: '\$${trip.perPersonExpense}',
-
                                       fontSize: 16,
                                       color: AppColors.green,
                                       fw: FontWeight.w600,
                                     ),
-
                                     const SizedBox(width: 6),
                                     inter(
                                       text: 'per per..',
@@ -291,6 +264,65 @@ class _ActiveTripState extends State<ActiveTrip> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// ✅ Build trip image from base64 or show dummy
+  Widget _buildTripImage(String? imageBase64) {
+    if (imageBase64 != null && imageBase64.isNotEmpty) {
+      try {
+        final bytes = base64Decode(imageBase64);
+        return Image.memory(
+          bytes,
+          width: double.infinity,
+          height: 120,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return _buildDummyImage();
+          },
+        );
+      } catch (e) {
+        print('❌ Error decoding trip image: $e');
+        return _buildDummyImage();
+      }
+    }
+    return _buildDummyImage();
+  }
+
+  /// ✅ Dummy/Placeholder image
+  Widget _buildDummyImage() {
+    return Container(
+      height: 120,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.blueascent.withOpacity(0.3),
+            AppColors.blueascent.withOpacity(0.1),
+          ],
+        ),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.trip_origin,
+              size: 40,
+              color: AppColors.blueascent.withOpacity(0.5),
+            ),
+            const SizedBox(height: 4),
+            inter(
+              text: 'No Image',
+              fontSize: 12,
+              color: AppColors.grey.withOpacity(0.7),
+              fw: FontWeight.w400,
+            ),
+          ],
+        ),
       ),
     );
   }

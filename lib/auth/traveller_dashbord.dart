@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:turist_app/active_trip.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -55,6 +56,75 @@ class TravellerDashbordState extends State<TravellerDashbord> {
     return 'Traveler';
   }
 
+  // ✅ Function to fetch trips from created_trip_by_guide collection
+  Future<List<QueryDocumentSnapshot>> _getGuideTrips() async {
+    try {
+      final querySnapshot = await FirebaseFirestore.instance
+          .collection('created_trip_by_guide')
+          .get();
+      
+      print('✅ Found ${querySnapshot.docs.length} trips in created_trip_by_guide');
+      return querySnapshot.docs;
+    } catch (e) {
+      print('❌ Error fetching guide trips: $e');
+      return [];
+    }
+  }
+
+  // ✅ Function to build trip image from base64
+  Widget _buildTripImage(String? base64Image, double height, double width) {
+    if (base64Image == null || base64Image.isEmpty) {
+      // Return default image if no base64
+      return Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          image: const DecorationImage(
+            image: AssetImage('assets/tokyo.png'),
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    }
+
+    try {
+      // Remove data URL prefix if present
+      String imageData = base64Image;
+      if (imageData.contains(',')) {
+        imageData = imageData.split(',').last;
+      }
+      
+      final bytes = base64Decode(imageData);
+      
+      return Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          image: DecorationImage(
+            image: MemoryImage(bytes),
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    } catch (e) {
+      print('❌ Error decoding base64 image: $e');
+      // Return default image on error
+      return Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          image: const DecorationImage(
+            image: AssetImage('assets/tokyo.png'),
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
@@ -63,7 +133,6 @@ class TravellerDashbordState extends State<TravellerDashbord> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
-            // mainAxisAlignment: MainAxisAlignment.start,
             children: [
               Container(height: 20),
               Padding(
@@ -71,8 +140,6 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                   horizontal: 10,
                   vertical: 10,
                 ),
-
-                // main card
                 child: Card(
                   child: Column(
                     children: [
@@ -94,7 +161,6 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                                 child: Image.asset('assets/sarah.png'),
                               ),
                             ),
-
                             FutureBuilder<String>(
                               future: _userNameFuture,
                               builder: (context, snapshot) {
@@ -105,6 +171,8 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                                     fontSize: 16,
                                     color: AppColors.black,
                                     fw: FontWeight.w600,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 );
                               },
@@ -195,11 +263,9 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                   ),
                 ),
               ),
-
-              //card end
               SizedBox(height: 10),
 
-              //shedile trip
+              // ✅ Scheduled Trips - Now loading from created_trip_by_guide
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(
@@ -210,6 +276,8 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                       fontSize: 24,
                       color: AppColors.black,
                       fw: FontWeight.w600,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     InkWell(
                       onTap: () {
@@ -236,341 +304,171 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                 ),
               ),
 
-              FutureBuilder(
-                future: CreatTripRepo().activeTripsGet(),
+              // ✅ FutureBuilder for Scheduled Trips from created_trip_by_guide
+              FutureBuilder<List<QueryDocumentSnapshot>>(
+                future: _getGuideTrips(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
                   }
 
                   if (snapshot.hasError) {
-                    return Center(child: Text('Error: ${snapshot.error}'));
+                    return Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Center(
+                        child: Text(
+                          'Error loading trips: ${snapshot.error}',
+                          style: TextStyle(color: Colors.red),
+                        ),
+                      ),
+                    );
                   }
 
                   if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                    return const Center(child: Text('No active trips found'));
+                    return const Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Center(
+                        child: Text('No scheduled trips found'),
+                      ),
+                    );
                   }
 
-                  // final trips = snapshot.data!;
+                  final trips = snapshot.data!;
+                  
+                  // ✅ Display trips in horizontal scroll
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-
                       child: Row(
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-
-                            children: [
-                              InkWell(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => TripDaetails(),
-                                    ),
-                                  );
-                                },
-                                child: Container(
-                                  height: screenHeight * 0.2,
-                                  width: screenWidth * 0.6,
-                                  decoration: BoxDecoration(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: trips.map((doc) {
+                          final tripData = doc.data() as Map<String, dynamic>;
+                          
+                          // Extract trip details with null safety
+                          final String location = tripData['location']?.toString() ?? 'Unknown Location';
+                          final String username = tripData['username']?.toString() ?? 'Unknown Guide';
+                          final int members = tripData['members'] is int 
+                              ? tripData['members'] 
+                              : int.tryParse(tripData['members']?.toString() ?? '0') ?? 0;
+                          
+                          // ✅ Get base64 image from Firestore
+                          final String? tripImageBase64 = tripData['tripImageBase64']?.toString();
+                          
+                          // Handle dates
+                          String dateRange = 'Date not set';
+                          if (tripData['startDate'] != null && tripData['endDate'] != null) {
+                            try {
+                              final startDate = (tripData['startDate'] as Timestamp).toDate();
+                              final endDate = (tripData['endDate'] as Timestamp).toDate();
+                              dateRange = '${startDate.day}–${endDate.day} ${_getMonthAbbr(endDate.month)}, ${endDate.year}';
+                            } catch (e) {
+                              dateRange = 'Date not set';
+                            }
+                          }
+                          
+                          // Get weather (you can fetch from API or use placeholder)
+                          String weatherTemp = '26℃';
+                          // You can add weather fetching logic here if needed
+                          
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                InkWell(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => TripDaetails(),
+                                      ),
+                                    );
+                                  },
+                                  child: ClipRRect(
                                     borderRadius: BorderRadius.circular(14),
-                                    image: DecorationImage(
-                                      image: AssetImage('assets/tokyo.png'),
-                                      fit: BoxFit.cover,
+                                    child: _buildTripImage(
+                                      tripImageBase64,
+                                      screenHeight * 0.2,
+                                      screenWidth * 0.6,
                                     ),
                                   ),
                                 ),
-                              ),
-                              popintext(
-                                text: 'Tokyo, Japan',
-                                fontSize: 16,
-                                color: AppColors.black,
-                                fw: FontWeight.w600,
-                              ),
-                              Row(
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 20),
-                                    child: popintext(
-                                      text: '12–15 March, 2025',
+                                const SizedBox(height: 8),
+                                // Trip Location
+                                popintext(
+                                  text: location,
+                                  fontSize: 16,
+                                  color: AppColors.black,
+                                  fw: FontWeight.w600,
+                                ),
+                                const SizedBox(height: 4),
+                                // Date and Weather
+                                Row(
+                                  children: [
+                                    popintext(
+                                      text: dateRange,
                                       fontSize: 14,
                                       color: AppColors.grey,
                                     ),
-                                  ),
-                                  // SizedBox(width: screenWidth * 0.02),
-                                  popintext(
-                                    text: '26℃',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                  ),
-                                  Image.asset('assets/cloud.png'),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  popintext(
-                                    text: 'Planned by ',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                    fw: FontWeight.w400,
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 10),
-                                    child: customtext(
-                                      text: ' Mr. john Smith ',
+                                    const SizedBox(width: 12),
+                                    popintext(
+                                      text: weatherTemp,
+                                      fontSize: 14,
+                                      color: AppColors.grey,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Image.asset(
+                                      'assets/cloud.png',
+                                      height: 20,
+                                      width: 20,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                // Planned by and members
+                                Row(
+                                  children: [
+                                    popintext(
+                                      text: 'Planned by ',
+                                      fontSize: 14,
+                                      color: AppColors.grey,
+                                      fw: FontWeight.w400,
+                                    ),
+                                    customtext(
+                                      text: username,
                                       fontSize: 14,
                                       color: AppColors.grey,
                                       fw: FontWeight.w600,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                  ),
-                                  SizedBox(width: screenWidth * 0.0001),
-
-                                  popintext(
-                                    text: '12 ',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                    fw: FontWeight.w400,
-                                  ),
-                                  Image.asset(
-                                    'assets/personicon.png',
-                                    color: AppColors.grey,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          SizedBox(width: screenWidth * 0.08),
-
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              InkWell(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => TripDaetails(),
+                                    const SizedBox(width: 8),
+                                    popintext(
+                                      text: members.toString(),
+                                      fontSize: 14,
+                                      color: AppColors.grey,
+                                      fw: FontWeight.w400,
                                     ),
-                                  );
-                                },
-                                child: Container(
-                                  height: screenHeight * 0.2,
-                                  width: screenWidth * 0.6,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    image: DecorationImage(
-                                      image: AssetImage('assets/bali.png'),
-                                      fit: BoxFit.cover,
+                                    const SizedBox(width: 4),
+                                    Image.asset(
+                                      'assets/personicon.png',
+                                      color: AppColors.grey,
+                                      height: 16,
+                                      width: 16,
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ),
-                              customtext(
-                                text: 'Bali, Indonesia',
-                                fontSize: 16,
-                                color: AppColors.black,
-                                fw: FontWeight.w600,
-                              ),
-                              Row(
-                                children: [
-                                  customtext(
-                                    text: '12–15 March, 2025',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                  ),
-                                  SizedBox(width: screenWidth * 0.04),
-                                  customtext(
-                                    text: '26℃',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                  ),
-                                  Image.asset('assets/cloud.png'),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  customtext(
-                                    text: 'Planned by ',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                    fw: FontWeight.w400,
-                                  ),
-                                  customtext(
-                                    text: ' Mr. john Smith ',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                    fw: FontWeight.w600,
-                                  ),
-
-                                  customtext(
-                                    text: '12 ',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                    fw: FontWeight.w400,
-                                  ),
-                                  Image.asset(
-                                    'assets/personicon.png',
-                                    color: AppColors.grey,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          );
+                        }).toList(),
                       ),
                     ),
                   );
-
-                  // return GridView.builder(
-                  //   shrinkWrap: true,
-                  //   physics: NeverScrollableScrollPhysics(),
-                  //   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  //   itemCount: trips.length,
-                  //   gridDelegate:
-                  //       const SliverGridDelegateWithFixedCrossAxisCount(
-                  //         crossAxisCount: 2,
-                  //         childAspectRatio: 0.62,
-                  //         crossAxisSpacing: 10,
-                  //         mainAxisSpacing: 10,
-                  //       ),
-                  //   itemBuilder: (context, index) {
-                  //     final trip = trips[index];
-
-                  //     return Card(
-                  //       shape: RoundedRectangleBorder(
-                  //         borderRadius: BorderRadius.circular(12),
-                  //       ),
-                  //       child: Column(
-                  //         crossAxisAlignment: CrossAxisAlignment.start,
-                  //         children: [
-                  //           Stack(
-                  //             children: [
-                  //               Stack(
-                  //                 children: [
-                  //                   ClipRRect(
-                  //                     borderRadius:
-                  //                         BorderRadiusGeometry.circular(15),
-                  //                     child: Image.asset(
-                  //                       'assets/swizerland3.png',
-                  //                       fit: BoxFit.cover,
-                  //                       width: double.infinity,
-                  //                       height: 120,
-                  //                     ),
-                  //                   ),
-
-                  //                   Padding(
-                  //                     padding: const EdgeInsets.symmetric(
-                  //                       vertical: 10,
-                  //                     ),
-                  //                     child: Row(
-                  //                       crossAxisAlignment:
-                  //                           CrossAxisAlignment.start,
-                  //                       children: [
-                  //                         Padding(
-                  //                           padding: const EdgeInsets.symmetric(
-                  //                             horizontal: 10,
-                  //                           ),
-                  //                           child: ClipOval(
-                  //                             child: Image.asset(
-                  //                               'assets/maria.png',
-                  //                             ),
-                  //                           ),
-                  //                         ),
-                  //                         Column(
-                  //                           children: [
-                  //                             inter(
-                  //                               text: 'Planned by ',
-                  //                               fontSize: 12,
-                  //                               color: AppColors.white,
-                  //                               fw: FontWeight.w400,
-                  //                             ),
-
-                  //                             inter(
-                  //                               text:
-                  //                                   trip?.username.toString() ??
-                  //                                   '',
-                  //                               fontSize: 12,
-                  //                               color: AppColors.white,
-                  //                               fw: FontWeight.w400,
-                  //                             ),
-                  //                           ],
-                  //                         ),
-                  //                       ],
-                  //                     ),
-                  //                   ),
-                  //                 ],
-                  //               ),
-
-                  //               // Positioned(
-                  //               //   top: 8,
-                  //               //   right: 8,
-                  //               //   child: Expanded(
-                  //               //     child: IconButton(
-                  //               //       onPressed: () {},
-                  //               //       icon: Icon(
-                  //               //         Icons.favorite_outline,
-                  //               //         color: AppColors.white,
-                  //               //       ),
-                  //               //     ),
-                  //               //   ),
-                  //               // ),
-                  //             ],
-                  //           ),
-
-                  //           Padding(
-                  //             padding: const EdgeInsets.symmetric(
-                  //               horizontal: 15,
-                  //             ),
-                  //             child: Column(
-                  //               crossAxisAlignment: CrossAxisAlignment.start,
-                  //               children: [
-                  //                 Row(
-                  //                   children: [
-                  //                     popintext(
-                  //                       text: trip?.location.toString() ?? '',
-                  //                       fontSize: 16,
-                  //                       color: AppColors.black,
-                  //                       fw: FontWeight.w600,
-                  //                     ),
-                  //                   ],
-                  //                 ),
-
-                  //                 inter(
-                  //                   text:
-                  //                       '${trip!.startDate.day} to ${trip.endDate.day}-${trip.endDate.month}-${trip.endDate.year}',
-
-                  //                   fontSize: 12,
-                  //                   color: AppColors.grey,
-                  //                   fw: FontWeight.w400,
-                  //                 ),
-
-                  //                 SizedBox(height: screenHeight * 0.02),
-                  //                 Center(
-                  //                   child: CustomButton(
-                  //                     title: 'Join',
-                  //                     onPressed: () {
-                  //                       Navigator.push(
-                  //                         context,
-                  //                         MaterialPageRoute(
-                  //                           builder: (_) =>
-                  //                               RequesttojoinTripDetails(),
-                  //                         ),
-                  //                       );
-                  //                     },
-                  //                     bgColor: AppColors.blueascent,
-                  //                   ),
-                  //                 ),
-                  //               ],
-                  //             ),
-                  //           ),
-                  //         ],
-                  //       ),
-                  //     );
-                  //   },
-                  // );
                 },
               ),
 
@@ -668,7 +566,6 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                   horizontal: 20,
                   vertical: 10,
                 ),
-
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -746,7 +643,6 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                                         height: 120,
                                       ),
                                     ),
-
                                     Padding(
                                       padding: const EdgeInsets.symmetric(
                                         vertical: 10,
@@ -773,10 +669,8 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                                                 color: AppColors.white,
                                                 fw: FontWeight.w400,
                                               ),
-
                                               inter(
                                                 text: trip.username.toString(),
-
                                                 fontSize: 12,
                                                 color: AppColors.white,
                                                 fw: FontWeight.w400,
@@ -788,23 +682,8 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                                     ),
                                   ],
                                 ),
-
-                                // Positioned(
-                                //   top: 8,
-                                //   right: 8,
-                                //   child: Expanded(
-                                //     child: IconButton(
-                                //       onPressed: () {},
-                                //       icon: Icon(
-                                //         Icons.favorite_outline,
-                                //         color: AppColors.white,
-                                //       ),
-                                //     ),
-                                //   ),
-                                // ),
                               ],
                             ),
-
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 15,
@@ -822,16 +701,13 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                                       ),
                                     ],
                                   ),
-
                                   inter(
                                     text:
                                         '${trip.startDate.day} to ${trip.endDate.day}-${trip.endDate.month}-${trip.endDate.year}',
-
                                     fontSize: 12,
                                     color: AppColors.grey,
                                     fw: FontWeight.w400,
                                   ),
-
                                   SizedBox(height: screenHeight * 0.02),
                                   Center(
                                     child: CustomButton(
@@ -858,296 +734,17 @@ class TravellerDashbordState extends State<TravellerDashbord> {
                   );
                 },
               ),
-
-              // Padding(
-              //   padding: const EdgeInsets.symmetric(horizontal: 20),
-              //   child: Row(
-              //     children: [
-              //       Card(
-              //         child: Column(
-              //           children: [
-              //             Stack(
-              //               children: [
-              //                 Container(
-              //                   width: 150,
-              //                   height: 120,
-              //                   decoration: BoxDecoration(
-              //                     borderRadius: BorderRadius.circular(10),
-              //                     image: DecorationImage(
-              //                       image: AssetImage('assets/swizerland3.png'),
-              //                       fit: BoxFit.cover,
-              //                     ),
-              //                   ),
-
-              //                   child: Padding(
-              //                     padding: const EdgeInsets.symmetric(
-              //                       vertical: 10,
-              //                     ),
-              //                     child: Row(
-              //                       crossAxisAlignment:
-              //                           CrossAxisAlignment.start,
-
-              //                       children: [
-              //                         Padding(
-              //                           padding: const EdgeInsets.symmetric(
-              //                             horizontal: 10,
-              //                           ),
-              //                           child: Padding(
-              //                             padding: const EdgeInsets.only(
-              //                               top: 10,
-              //                             ),
-              //                             child: ClipOval(
-              //                               child: Image.asset(
-              //                                 'assets/maria.png',
-              //                               ),
-              //                             ),
-              //                           ),
-              //                         ),
-              //                         Column(
-              //                           children: [
-              //                             customtext(
-              //                               text: 'Planned by ',
-              //                               fontSize: 12,
-              //                               color: AppColors.white,
-              //                               fw: FontWeight.w400,
-              //                             ),
-              //                             customtext(
-              //                               text: 'Maria Joe ',
-              //                               fontSize: 12,
-              //                               color: AppColors.white,
-              //                               fw: FontWeight.w400,
-              //                             ),
-              //                           ],
-              //                         ),
-              //                         Expanded(
-              //                           child: IconButton(
-              //                             onPressed: () {},
-              //                             icon: Icon(
-              //                               Icons.favorite_outline,
-              //                               color: AppColors.white,
-              //                             ),
-              //                           ),
-              //                         ),
-              //                       ],
-              //                     ),
-              //                   ),
-              //                 ),
-              //               ],
-              //             ),
-
-              //             Row(
-              //               mainAxisAlignment: MainAxisAlignment.start,
-              //               children: [
-              //                 popintext(
-              //                   text: 'Swiss Alps',
-              //                   fontSize: 16,
-              //                   color: AppColors.black,
-              //                   fw: FontWeight.w600,
-              //                 ),
-              //                 SizedBox(width: screenWidth * 0.03),
-              //                 popintext(
-              //                   text: '12',
-              //                   fontSize: 14,
-              //                   color: AppColors.grey,
-              //                   fw: FontWeight.w400,
-              //                 ),
-              //               ],
-              //             ),
-              //             popintext(
-              //               text: '12–15 Jan, 2026',
-              //               fontSize: 14,
-              //               color: AppColors.grey,
-              //               fw: FontWeight.w400,
-              //             ),
-
-              //             SizedBox(height: screenHeight * 0.02),
-              //             SizedBox(
-              //               height: screenHeight * 0.055,
-              //               width: screenWidth * 0.4,
-              //               child: ElevatedButton(
-              //                 onPressed: () {
-              //                   Navigator.push(
-              //                     context,
-              //                     MaterialPageRoute(
-              //                       builder: (context) => guideBottomSheet(),
-              //                     ),
-              //                   );
-              //                 },
-              //                 style: ElevatedButton.styleFrom(
-              //                   backgroundColor: AppColors.blueascent,
-              //                   foregroundColor: AppColors.white,
-              //                   shape: RoundedRectangleBorder(
-              //                     borderRadius: BorderRadius.circular(17),
-              //                   ),
-              //                   elevation: 0,
-              //                 ),
-              //                 child: Row(
-              //                   mainAxisAlignment: MainAxisAlignment.center,
-              //                   children: [
-              //                     popintext(
-              //                       text: 'Join',
-              //                       fontSize: 12,
-              //                       color: AppColors.white,
-              //                       fw: .w500,
-              //                     ),
-              //                     SizedBox(width: 6),
-              //                     Icon(Icons.arrow_forward),
-              //                   ],
-              //                 ),
-              //               ),
-              //             ),
-              //             Container(height: screenHeight * 0.02),
-              //           ],
-              //         ),
-              //       ),
-
-              //       SizedBox(width: screenWidth * 0.01),
-              //       Card(
-              //         child: Column(
-              //           children: [
-              //             Stack(
-              //               children: [
-              //                 Container(
-              //                   width: 150,
-              //                   height: 120,
-              //                   decoration: BoxDecoration(
-              //                     borderRadius: BorderRadius.circular(10),
-              //                     image: DecorationImage(
-              //                       image: AssetImage('assets/swiiss.png'),
-              //                       fit: BoxFit.cover,
-              //                     ),
-              //                   ),
-
-              //                   child: Padding(
-              //                     padding: const EdgeInsets.symmetric(
-              //                       vertical: 10,
-              //                     ),
-              //                     child: Row(
-              //                       crossAxisAlignment:
-              //                           CrossAxisAlignment.start,
-
-              //                       children: [
-              //                         Padding(
-              //                           padding: const EdgeInsets.symmetric(
-              //                             horizontal: 10,
-              //                           ),
-              //                           child: Padding(
-              //                             padding: const EdgeInsets.only(
-              //                               top: 10,
-              //                             ),
-              //                             child: ClipOval(
-              //                               child: Image.asset(
-              //                                 'assets/maria.png',
-              //                               ),
-              //                             ),
-              //                           ),
-              //                         ),
-              //                         Column(
-              //                           children: [
-              //                             customtext(
-              //                               text: 'Planned by ',
-              //                               fontSize: 12,
-              //                               color: AppColors.white,
-              //                               fw: FontWeight.w400,
-              //                             ),
-              //                             customtext(
-              //                               text: 'Maria Joe ',
-              //                               fontSize: 12,
-              //                               color: AppColors.white,
-              //                               fw: FontWeight.w400,
-              //                             ),
-              //                           ],
-              //                         ),
-              //                         // SizedBox(width: screenWidth * 0.012),
-              //                         Expanded(
-              //                           child: IconButton(
-              //                             onPressed: () {},
-              //                             icon: Icon(
-              //                               Icons.favorite_outline,
-              //                               color: AppColors.white,
-              //                             ),
-              //                           ),
-              //                         ),
-              //                       ],
-              //                     ),
-              //                   ),
-              //                 ),
-              //               ],
-              //             ),
-
-              //             Row(
-              //               mainAxisAlignment: MainAxisAlignment.start,
-              //               children: [
-              //                 popintext(
-              //                   text: 'Swiss Alps',
-              //                   fontSize: 16,
-              //                   color: AppColors.black,
-              //                   fw: FontWeight.w600,
-              //                 ),
-              //                 SizedBox(width: screenWidth * 0.03),
-              //                 popintext(
-              //                   text: '12',
-              //                   fontSize: 14,
-              //                   color: AppColors.grey,
-              //                   fw: FontWeight.w400,
-              //                 ),
-              //               ],
-              //             ),
-              //             popintext(
-              //               text: '12–15 Jan, 2026',
-              //               fontSize: 14,
-              //               color: AppColors.grey,
-              //               fw: FontWeight.w400,
-              //             ),
-
-              //             SizedBox(height: screenHeight * 0.02),
-              //             SizedBox(
-              //               height: screenHeight * 0.055,
-              //               width: screenWidth * 0.4,
-              //               child: ElevatedButton(
-              //                 onPressed: () {
-              //                   Navigator.push(
-              //                     context,
-              //                     MaterialPageRoute(
-              //                       builder: (context) => guideBottomSheet(),
-              //                     ),
-              //                   );
-              //                 },
-              //                 style: ElevatedButton.styleFrom(
-              //                   backgroundColor: AppColors.blueascent,
-              //                   foregroundColor: AppColors.white,
-              //                   shape: RoundedRectangleBorder(
-              //                     borderRadius: BorderRadius.circular(17),
-              //                   ),
-              //                   elevation: 0,
-              //                 ),
-              //                 child: Row(
-              //                   mainAxisAlignment: MainAxisAlignment.center,
-              //                   children: [
-              //                     popintext(
-              //                       text: 'Join',
-              //                       fontSize: 12,
-              //                       color: AppColors.white,
-              //                       fw: .w500,
-              //                     ),
-              //                     SizedBox(width: 6),
-              //                     Icon(Icons.arrow_forward),
-              //                   ],
-              //                 ),
-              //               ),
-              //             ),
-              //             Container(height: screenHeight * 0.02),
-              //           ],
-              //         ),
-              //       ),
-              //     ],
-              //   ),
-              // ),
               Container(height: screenHeight * 0.04),
             ],
           ),
         ),
       ),
     );
+  }
+
+  // ✅ Helper function to get month abbreviation
+  String _getMonthAbbr(int month) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[month - 1];
   }
 }

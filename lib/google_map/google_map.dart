@@ -19,7 +19,7 @@ class GoogleMapscreenState extends State<GoogleMapscreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: customtext(text: 'Map', fontSize: 24, color: AppColors.black),
+        title: customtext(text: 'Map', fontSize: 24, color: AppColors.black, maxLines: 1, overflow: TextOverflow.ellipsis,),
       ),
       body: FlutterMap(
         mapController: _mapcontroller,

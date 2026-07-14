@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -19,6 +20,7 @@ import 'package:turist_app/quick_action.dart/weather.dart';
 import 'package:turist_app/model/currentweather_model.dart';
 import 'package:turist_app/services/weather_api.dart';
 import 'package:turist_app/repository/creat_trip_repo.dart';
+import 'package:turist_app/model/trip_model.dart';
 import 'package:turist_app/utils/app_colors.dart';
 
 class TouristDashbord extends StatefulWidget {
@@ -71,6 +73,70 @@ class _TouristDashbordState extends State<TouristDashbord> {
     return 'Traveler';
   }
 
+  Widget _buildTripImage(String? base64Image, double height, double width) {
+    if (base64Image == null || base64Image.isEmpty) {
+      return Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          image: const DecorationImage(
+            image: AssetImage('assets/swizerland3.png'),
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    }
+
+    try {
+      String imageData = base64Image;
+      if (imageData.contains(',')) {
+        imageData = imageData.split(',').last;
+      }
+      final bytes = base64Decode(imageData);
+      return Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          image: DecorationImage(
+            image: MemoryImage(bytes),
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    } catch (e) {
+      print('❌ Error decoding trip image: $e');
+      return Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          image: const DecorationImage(
+            image: AssetImage('assets/swizerland3.png'),
+            fit: BoxFit.cover,
+          ),
+        ),
+      );
+    }
+  }
+
+  String _formatScheduleTripDateRange(DateTime start, DateTime end) {
+    const monthNames = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+
+    final startMonth = monthNames[start.month - 1];
+    final endMonth = monthNames[end.month - 1];
+
+    if (start.month == end.month && start.year == end.year) {
+      return '${start.day}–${end.day} $startMonth, ${end.year}';
+    }
+
+    return '${start.day} $startMonth – ${end.day} $endMonth, ${end.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
@@ -121,6 +187,7 @@ class _TouristDashbordState extends State<TouristDashbord> {
                                     fontSize: 16,
                                     color: AppColors.black,
                                     fw: FontWeight.w600,
+                                     maxLines: 1, overflow: TextOverflow.ellipsis,
                                   ),
                                 );
                               },
@@ -278,6 +345,7 @@ class _TouristDashbordState extends State<TouristDashbord> {
                       fontSize: 24,
                       color: AppColors.black,
                       fw: FontWeight.w600,
+                       maxLines: 1, overflow: TextOverflow.ellipsis,
                     ),
                     InkWell(
                       onTap: () {
@@ -304,7 +372,7 @@ class _TouristDashbordState extends State<TouristDashbord> {
                 ),
               ),
 
-              FutureBuilder(
+              FutureBuilder<List<Trip>>(
                 future: CreatTripRepo().activeTripsGet(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -319,175 +387,92 @@ class _TouristDashbordState extends State<TouristDashbord> {
                     return const Center(child: Text('No active trips found'));
                   }
 
-                  // final trips = snapshot.data!;
+                  final trips = snapshot.data!;
+
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-
                       child: Row(
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        children: trips.map((trip) {
+                          final dateRange = _formatScheduleTripDateRange(trip.startDate, trip.endDate);
 
-                            children: [
-                              InkWell(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => TripDaetails(),
-                                    ),
-                                  );
-                                },
-                                child: Container(
-                                  height: screenHeight * 0.2,
-                                  width: screenWidth * 0.6,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    image: DecorationImage(
-                                      image: AssetImage('assets/tokyo.png'),
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
+                          return Padding(
+                            padding: EdgeInsets.only(right: screenWidth * 0.08),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                InkWell(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => TripDaetails(),
+                                      ),
+                                    );
+                                  },
+                                  child: _buildTripImage(trip.tripImageBase64, screenHeight * 0.2, screenWidth * 0.6),
                                 ),
-                              ),
-                              popintext(
-                                text: 'Tokyo, Japan',
-                                fontSize: 16,
-                                color: AppColors.black,
-                                fw: FontWeight.w600,
-                              ),
-                              Row(
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 20),
-                                    child: popintext(
-                                      text: '12–15 March, 2025',
+                                popintext(
+                                  text: trip.location.isNotEmpty ? trip.location : 'Unknown Location',
+                                  fontSize: 16,
+                                  color: AppColors.black,
+                                  fw: FontWeight.w600,
+                                ),
+                                Row(
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 20),
+                                      child: popintext(
+                                        text: dateRange,
+                                        fontSize: 14,
+                                        color: AppColors.grey,
+                                      ),
+                                    ),
+                                    popintext(
+                                      text: '26℃',
                                       fontSize: 14,
                                       color: AppColors.grey,
                                     ),
-                                  ),
-                                  // SizedBox(width: screenWidth * 0.02),
-                                  popintext(
-                                    text: '26℃',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                  ),
-                                  Image.asset('assets/cloud.png'),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  popintext(
-                                    text: 'Planned by ',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                    fw: FontWeight.w400,
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 10),
-                                    child: customtext(
-                                      text: ' Mr. john Smith ',
+                                    Image.asset('assets/cloud.png'),
+                                  ],
+                                ),
+                                Row(
+                                  children: [
+                                    popintext(
+                                      text: 'Planned by ',
                                       fontSize: 14,
                                       color: AppColors.grey,
-                                      fw: FontWeight.w600,
+                                      fw: FontWeight.w400,
                                     ),
-                                  ),
-                                  SizedBox(width: screenWidth * 0.0001),
-
-                                  popintext(
-                                    text: '12 ',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                    fw: FontWeight.w400,
-                                  ),
-                                  Image.asset(
-                                    'assets/personicon.png',
-                                    color: AppColors.grey,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          SizedBox(width: screenWidth * 0.08),
-
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              InkWell(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => TripDaetails(),
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 10),
+                                      child: customtext(
+                                        text: trip.username.isNotEmpty ? trip.username : 'Unknown',
+                                        fontSize: 14,
+                                        color: AppColors.grey,
+                                        fw: FontWeight.w600,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                  );
-                                },
-                                child: Container(
-                                  height: screenHeight * 0.2,
-                                  width: screenWidth * 0.6,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    image: DecorationImage(
-                                      image: AssetImage('assets/bali.png'),
-                                      fit: BoxFit.cover,
+                                    SizedBox(width: screenWidth * 0.0001),
+                                    popintext(
+                                      text: '${trip.members}',
+                                      fontSize: 14,
+                                      color: AppColors.grey,
+                                      fw: FontWeight.w400,
                                     ),
-                                  ),
+                                    Image.asset(
+                                      'assets/personicon.png',
+                                      color: AppColors.grey,
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              customtext(
-                                text: 'Bali, Indonesia',
-                                fontSize: 16,
-                                color: AppColors.black,
-                                fw: FontWeight.w600,
-                              ),
-                              Row(
-                                children: [
-                                  customtext(
-                                    text: '12–15 March, 2025',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                  ),
-                                  SizedBox(width: screenWidth * 0.04),
-                                  customtext(
-                                    text: '26℃',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                  ),
-                                  Image.asset('assets/cloud.png'),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  customtext(
-                                    text: 'Planned by ',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                    fw: FontWeight.w400,
-                                  ),
-                                  customtext(
-                                    text: ' Mr. john Smith ',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                    fw: FontWeight.w600,
-                                  ),
-
-                                  customtext(
-                                    text: '12 ',
-                                    fontSize: 14,
-                                    color: AppColors.grey,
-                                    fw: FontWeight.w400,
-                                  ),
-                                  Image.asset(
-                                    'assets/personicon.png',
-                                    color: AppColors.grey,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          );
+                        }).toList(),
                       ),
                     ),
                   );
@@ -651,61 +636,44 @@ class _TouristDashbordState extends State<TouristDashbord> {
                           children: [
                             Stack(
                               children: [
-                                Stack(
-                                  children: [
-                                    ClipRRect(
-                                      borderRadius:
-                                          BorderRadiusGeometry.circular(15),
-                                      child: Image.asset(
-                                        'assets/swizerland3.png',
-                                        fit: BoxFit.cover,
-                                        width: double.infinity,
-                                        height: 120,
-                                      ),
-                                    ),
-
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 10,
-                                      ),
-                                      child: Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                            ),
-                                            child: ClipOval(
-                                              child: Image.asset(
-                                                'assets/maria.png',
-                                              ),
-                                            ),
+                                _buildTripImage(trip.tripImageBase64, 120, double.infinity),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                        ),
+                                        child: ClipOval(
+                                          child: Image.asset(
+                                            'assets/maria.png',
                                           ),
-                                          Column(
-                                            children: [
-                                              inter(
-                                                text: 'Planned by ',
-                                                fontSize: 12,
-                                                color: AppColors.white,
-                                                fw: FontWeight.w400,
-                                              ),
-
-                                              inter(
-                                                text: trip.username.toString(),
-
-                                                fontSize: 12,
-                                                color: AppColors.white,
-                                                fw: FontWeight.w400,
-                                              ),
-                                            ],
+                                        ),
+                                      ),
+                                      Column(
+                                        children: [
+                                          inter(
+                                            text: 'Planned by ',
+                                            fontSize: 12,
+                                            color: AppColors.white,
+                                            fw: FontWeight.w400,
+                                          ),
+                                          inter(
+                                            text: trip.username.toString(),
+                                            fontSize: 12,
+                                            color: AppColors.white,
+                                            fw: FontWeight.w400,
                                           ),
                                         ],
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-
                                 // Positioned(
                                 //   top: 8,
                                 //   right: 8,

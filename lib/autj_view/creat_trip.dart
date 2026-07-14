@@ -33,13 +33,14 @@ class _CreatTripState extends State<CreatTrip> {
 
   // image picker
   File? _image;
+  String? _imageBase64; // ✅ Store base64 string
   final ImagePicker _picker = ImagePicker();
 
   // checkboxes
-  bool femaleFriends = false;
+  bool family = false;
   bool Public = false;
 
-  // dropdown values (IMPORTANT)
+  // dropdown values
   String? selectedCategory;
   String? selectedTransport;
   String? selectedAccommodation;
@@ -56,12 +57,26 @@ class _CreatTripState extends State<CreatTrip> {
   TextEditingController totalspendcontroller = TextEditingController();
   TextEditingController perpersoncontroller = TextEditingController();
 
+  // ✅ Pick image and convert to base64
   Future<void> pickImage() async {
     final XFile? pickedImage = await _picker.pickImage(
       source: ImageSource.gallery,
+      maxWidth: 500,
+      maxHeight: 500,
+      imageQuality: 80,
     );
+    
     if (pickedImage != null) {
-      setState(() => _image = File(pickedImage.path));
+      final File imageFile = File(pickedImage.path);
+      final bytes = await imageFile.readAsBytes();
+      final String base64String = base64Encode(bytes);
+      
+      setState(() {
+        _image = imageFile;
+        _imageBase64 = base64String;
+      });
+      
+      print('✅ Image converted to base64 (length: ${_imageBase64!.length})');
     }
   }
 
@@ -98,10 +113,10 @@ class _CreatTripState extends State<CreatTrip> {
                     scale: 1.4,
                     child: Checkbox(
                       shape: CircleBorder(),
-                      value: femaleFriends,
+                      value: family,
                       onChanged: (v) {
                         setState(() {
-                          femaleFriends = v!;
+                          family = v!;
                           if (v) Public = false;
                         });
                       },
@@ -115,13 +130,11 @@ class _CreatTripState extends State<CreatTrip> {
                     scale: 1.4,
                     child: Checkbox(
                       shape: CircleBorder(),
-
-                      // checkColor: AppColors.black,
                       value: Public,
                       onChanged: (v) {
                         setState(() {
                           Public = v!;
-                          if (v) femaleFriends = false;
+                          if (v) family = false;
                         });
                       },
                     ),
@@ -145,7 +158,6 @@ class _CreatTripState extends State<CreatTrip> {
               ),
               GestureDetector(
                 onTap: () async {
-                  // open search page and await selection
                   final result = await Navigator.push<Map<String, dynamic>?>(
                     context,
                     MaterialPageRoute(builder: (_) => const DestinationSearchPage()),
@@ -171,7 +183,7 @@ class _CreatTripState extends State<CreatTrip> {
 
               SizedBox(height: screenheight * 0.04),
 
-              /// IMAGE
+              /// IMAGE PICKER
               inter(
                 text: 'Trip Cover',
                 fontSize: 14,
@@ -248,7 +260,7 @@ class _CreatTripState extends State<CreatTrip> {
 
               SizedBox(height: screenheight * 0.04),
 
-              /// DESCRIPTION (FIXED)
+              /// DESCRIPTION
               inter(
                 text: 'Trip Description',
                 fontSize: 14,
@@ -258,7 +270,6 @@ class _CreatTripState extends State<CreatTrip> {
               Container(
                 height: screenheight * 0.25,
                 decoration: BoxDecoration(
-                  // color: AppColors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: const Color.fromARGB(66, 0, 0, 0)),
                 ),
@@ -299,7 +310,8 @@ class _CreatTripState extends State<CreatTrip> {
               ),
 
               SizedBox(height: screenheight * 0.04),
-              // budget astimate
+              
+              /// BUDGET ESTIMATE
               inter(
                 text: 'Budget Estimated',
                 fontSize: 14,
@@ -332,7 +344,7 @@ class _CreatTripState extends State<CreatTrip> {
                   DropdownMenuItem(value: 'Friends', child: Text('Public')),
                   DropdownMenuItem(
                     value: 'Family',
-                    child: Text('Female friends'),
+                    child: Text('Family'),
                   ),
                   DropdownMenuItem(value: 'Group', child: Text('Group')),
                 ],
@@ -380,12 +392,10 @@ class _CreatTripState extends State<CreatTrip> {
               ),
               SizedBox(height: screenheight * 0.02),
 
+              /// EXPENSES EXPANSION TILE
               Container(
-                // margin: EdgeInsets.symmetric(vertical: screenheight * 0.02),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-
-                  // color: Colors.white,
                 ),
                 child: ExpansionTile(
                   tilePadding: EdgeInsets.symmetric(horizontal: 16),
@@ -407,7 +417,6 @@ class _CreatTripState extends State<CreatTrip> {
                   ),
                   trailing: Icon(Icons.keyboard_arrow_down),
                   children: [
-                    // 👇👇 AAP KA CODE – NO CHANGE 👇👇
                     SizedBox(height: screenheight * 0.04),
                     customTextField(
                       hint: 'hotel booking expense',
@@ -428,7 +437,7 @@ class _CreatTripState extends State<CreatTrip> {
                     SizedBox(height: screenheight * 0.04),
 
                     customTextField(
-                      hint: 'dinner expense',
+                      hint: 'Food expense',
                       controller: dinnercontroller,
                       icon: Icon(Icons.dinner_dining, color: AppColors.grey),
                       readOnly: true,
@@ -456,50 +465,7 @@ class _CreatTripState extends State<CreatTrip> {
                 ),
               ),
 
-              // SizedBox(height: screenheight * 0.04),
-              // customTextField(
-              //   hint: 'hotel booking expence',
-              //   controller: hotelbookingcontroller,
-              //   icon: Icon(Icons.hotel, color: AppColors.grey),
-              //   readOnly: true,
-              //   hintStyle: TextStyle(color: AppColors.grey),
-              // ),
-              // SizedBox(height: screenheight * 0.04),
-
-              // customTextField(
-              //   hint: 'transportation expence',
-              //   controller: transportcontroller,
-              //   icon: Icon(Icons.hotel, color: AppColors.grey),
-              //   readOnly: true,
-              //   hintStyle: TextStyle(color: AppColors.grey),
-              // ),
-              // SizedBox(height: screenheight * 0.04),
-
-              // customTextField(
-              //   hint: 'dinner expence',
-              //   controller: dinnercontroller,
-              //   icon: Icon(Icons.dinner_dining, color: AppColors.grey),
-              //   readOnly: true,
-              //   hintStyle: TextStyle(color: AppColors.grey),
-              // ),
-              // SizedBox(height: screenheight * 0.04),
-              // customTextField(
-              //   hint: 'Total Spend Expence',
-              //   controller: totalspendcontroller,
-              //   icon: Icon(Icons.attach_money, color: AppColors.grey),
-              //   readOnly: true,
-              //   hintStyle: TextStyle(color: AppColors.grey),
-              // ),
-              // SizedBox(height: screenheight * 0.04),
-              // customTextField(
-              //   hint: 'Per Person Expence',
-              //   controller: perpersoncontroller,
-              //   icon: Icon(Icons.person, color: AppColors.grey),
-              //   readOnly: true,
-              //   hintStyle: TextStyle(color: AppColors.grey),
-              // ),
-
-              /// SAVE BUTTON (FINAL & WORKING)
+              /// SAVE BUTTON
               SizedBox(height: screenheight * 0.04),
 
               Padding(
@@ -508,7 +474,9 @@ class _CreatTripState extends State<CreatTrip> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     ElevatedButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
                       child: inter(
                         text: 'Cancel',
                         fontSize: 16,
@@ -523,22 +491,31 @@ class _CreatTripState extends State<CreatTrip> {
                         ),
                       ),
                       onPressed: () async {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => ActiveTrip()),
-                        );
                         final user = FirebaseAuth.instance.currentUser;
                         if (user == null) {
                           Fluttertoast.showToast(msg: "Please login first");
                           return;
                         }
 
+                        // Validate required fields
+                        if (destinationcontroller.text.isEmpty) {
+                          Fluttertoast.showToast(msg: "Please select a destination");
+                          return;
+                        }
+                        
+                        if (startDate == null || endDate == null) {
+                          Fluttertoast.showToast(msg: "Please select trip dates");
+                          return;
+                        }
+
                         String tripId = randomAlphaNumeric(10);
 
+                        // ✅ Save trip with trip_image (base64)
                         await CreatTripRepo().createTrip({
                           'tripId': tripId,
                           'userId': user.uid,
-                          'withFamily': femaleFriends,
+                          'username': user.displayName ?? user.email?.split('@').first ?? 'User',
+                          'withFamily': family,
                           'withFriends': Public,
                           'description': discriptioncontroller.text,
                           'members': memberCount,
@@ -557,9 +534,16 @@ class _CreatTripState extends State<CreatTrip> {
                           'dinner expence': dinnercontroller.text,
                           'perperson expence': perpersoncontroller.text,
                           'total spend expence': totalspendcontroller.text,
+                          'trip_image': _imageBase64 ?? '', // ✅ Store image as base64
                         }, tripId);
 
                         Fluttertoast.showToast(msg: "Trip saved successfully");
+                        
+                        // Navigate to Active Trip screen
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (context) => ActiveTrip()),
+                        );
                       },
                       child: inter(
                         text: 'Save Trip',
@@ -595,7 +579,6 @@ class _DestinationSearchPageState extends State<DestinationSearchPage> {
   bool _loading = false;
   String? _errorMessage;
 
-  // Replace with your Google API key
   static const String _googleApiKey = 'AIzaSyB_8gavyfzAIRyMl4eD18iGe_s27fjBSDo';
 
   Future<void> _searchPlaces(String input) async {
@@ -728,4 +711,3 @@ class _DestinationSearchPageState extends State<DestinationSearchPage> {
     );
   }
 }
-

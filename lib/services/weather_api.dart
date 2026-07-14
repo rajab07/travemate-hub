@@ -11,22 +11,32 @@ class WeatherApi {
   static double lat = 0.0;
   static double lon = 0.0;
 
-  static Future<CurrentWeatherModel> getCurrentWeather() async {
-    final location = await determinePosition();
-
-    lat = location.latitude;
-    lon = location.longitude;
-
-    print("\n========== CURRENT WEATHER ==========");
-    print("Device Latitude : $lat");
-    print("Device Longitude: $lon");
+  // Updated method to accept location parameter
+  static Future<CurrentWeatherModel> getCurrentWeather({String? location}) async {
+    String queryLocation;
+    
+    if (location != null && location.isNotEmpty) {
+      // Use the provided location (from trip)
+      queryLocation = location;
+      print("\n========== CURRENT WEATHER FOR TRIP LOCATION ==========");
+      print("Trip Location: $location");
+    } else {
+      // Fallback to device location if no location provided
+      final deviceLocation = await determinePosition();
+      lat = deviceLocation.latitude;
+      lon = deviceLocation.longitude;
+      queryLocation = "$lat,$lon";
+      print("\n========== CURRENT WEATHER (DEVICE LOCATION) ==========");
+      print("Device Latitude : $lat");
+      print("Device Longitude: $lon");
+    }
 
     final uri = Uri.https(
       host,
       "/v1/current.json",
       {
         "key": apiKey,
-        "q": "$lat,$lon",
+        "q": queryLocation,
         "aqi": "yes",
       },
     );
@@ -70,24 +80,33 @@ class WeatherApi {
     }
   }
 
+  // Updated forecast method to accept location parameter
   static Future<ForecastWeatherModel> getWeatherForecast({
+    String? location,
     int days = 7,
   }) async {
-    final location = await determinePosition();
-
-    lat = location.latitude;
-    lon = location.longitude;
-
-    print("\n========== FORECAST ==========");
-    print("Device Latitude : $lat");
-    print("Device Longitude: $lon");
+    String queryLocation;
+    
+    if (location != null && location.isNotEmpty) {
+      queryLocation = location;
+      print("\n========== FORECAST FOR TRIP LOCATION ==========");
+      print("Trip Location: $location");
+    } else {
+      final deviceLocation = await determinePosition();
+      lat = deviceLocation.latitude;
+      lon = deviceLocation.longitude;
+      queryLocation = "$lat,$lon";
+      print("\n========== FORECAST (DEVICE LOCATION) ==========");
+      print("Device Latitude : $lat");
+      print("Device Longitude: $lon");
+    }
 
     final uri = Uri.https(
       host,
       "/v1/forecast.json",
       {
         "key": apiKey,
-        "q": "$lat,$lon",
+        "q": queryLocation,
         "days": "$days",
         "aqi": "yes",
         "alerts": "yes",

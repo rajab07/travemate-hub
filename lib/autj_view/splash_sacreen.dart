@@ -53,6 +53,7 @@ class _SplashSacreenState extends State<SplashSacreen> {
                         fontSize: 36.39,
                         color: AppColors.black,
                         fw: FontWeight.w400,
+                         maxLines: 1, overflow: TextOverflow.ellipsis,
                       ),
                       SizedBox(height: screenHeight * 0.4),
                       Column(

@@ -28,6 +28,7 @@ class _RateYourTripState extends State<RateYourTrip> {
           fontSize: 16,
           color: AppColors.black,
           fw: FontWeight.w600,
+           maxLines: 1, overflow: TextOverflow.ellipsis,
         ),
       ),
       body: SingleChildScrollView(
@@ -67,6 +68,7 @@ class _RateYourTripState extends State<RateYourTrip> {
                               fontSize: 12,
                               color: AppColors.white,
                               fw: FontWeight.w400,
+                               maxLines: 1, overflow: TextOverflow.ellipsis,
                             ),
         
                             SizedBox(width: screenWidth * 0.3),
@@ -83,6 +85,7 @@ class _RateYourTripState extends State<RateYourTrip> {
                             fontSize: 12,
                             color: AppColors.white,
                             fw: FontWeight.w400,
+                             maxLines: 1, overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -99,6 +102,7 @@ class _RateYourTripState extends State<RateYourTrip> {
                 fontSize: 16,
                 color: AppColors.black,
                 fw: FontWeight.w600,
+                 maxLines: 1, overflow: TextOverflow.ellipsis,
               ),
             ),
             ListTile(
@@ -108,6 +112,7 @@ class _RateYourTripState extends State<RateYourTrip> {
                 fontSize: 14,
                 color: AppColors.grey,
                 fw: FontWeight.w400,
+                 maxLines: 1, overflow: TextOverflow.ellipsis,
               ),
             ),
             ListTile(
@@ -117,6 +122,7 @@ class _RateYourTripState extends State<RateYourTrip> {
                 fontSize: 14,
                 color: AppColors.grey,
                 fw: FontWeight.w400,
+                 maxLines: 1, overflow: TextOverflow.ellipsis,
               ),
             ),
             SizedBox(height: screenHeight * 0.2),

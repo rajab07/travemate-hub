@@ -133,8 +133,8 @@ class _TravellerBottomSheetState extends State<TravellerBottomSheet> {
                   children: [
                     Icon(
                       currentIndex == 3
-                          ? Icons.message
-                          : Icons.message_outlined,
+                          ? Icons.notifications_none_outlined
+                          : Icons.notifications_none_outlined,
                       color: currentIndex == 3
                           ? AppColors.deepblue
                           : AppColors.grey,

@@ -3,6 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:turist_app/autj_view/chat_bort.dart';
+import 'package:turist_app/autj_view/privacy_policy.dart';
 import 'package:turist_app/autj_view/sarah_edit_profile.dart';
 import 'package:turist_app/autj_view/traveller_bottom_sheet.dart';
 import 'package:turist_app/classes/edit_profile.dart';
@@ -418,7 +420,7 @@ class _TuristProfilePageState extends State<TuristProfile> {
                         // Navigate to history
                       },
                       child: inter(
-                        text: 'View History',
+                        text: ' History',
                         fontSize: 18,
                         color: AppColors.blueascent,
                         fw: FontWeight.w400,
@@ -432,25 +434,27 @@ class _TuristProfilePageState extends State<TuristProfile> {
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Column(
                         children: [
-                          _buildSettingsTile(
-                            icon: Icons.settings,
-                            title: 'Account Setting',
-                            onTap: () {
-                              // Navigate to account settings
-                            },
-                          ),
+                        
                           _buildSettingsTile(
                             icon: Icons.help_outline,
                             title: 'Help & Support',
                             onTap: () {
-                              // Navigate to help
+                              Navigator.pushReplacement(
+          // ignore: use_build_context_synchronously
+          context,
+          MaterialPageRoute(builder: (_) => const ChatBort()),
+        );
                             },
                           ),
                           _buildSettingsTile(
                             icon: Icons.privacy_tip_outlined,
                             title: 'Privacy Policy',
                             onTap: () {
-                              // Navigate to privacy policy
+                               Navigator.pushReplacement(
+          // ignore: use_build_context_synchronously
+          context,
+          MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+        );
                             },
                           ),
                         ],

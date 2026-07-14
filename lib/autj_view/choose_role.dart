@@ -126,6 +126,7 @@ class _ChooseRoleState extends State<ChooseRole> {
                   fontSize: 16,
                   color: AppColors.black,
                   fw: FontWeight.w600,
+                   maxLines: 1, overflow: TextOverflow.ellipsis,
                 ),
 
                 const SizedBox(height: 6),

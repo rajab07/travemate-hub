@@ -9,7 +9,7 @@ Widget customtext({
 
   TextDecoration? decoration,
   Color? decorationColor,
-  List<Shadow>? shadows,
+  List<Shadow>? shadows, required int maxLines, required TextOverflow overflow,
 }) {
   return Text(
     text,

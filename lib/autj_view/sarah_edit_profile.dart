@@ -1,9 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:turist_app/classes/sarah_model_class.dart';
-import 'dart:io';
 import 'package:turist_app/components/inter_text.dart';
 import 'package:turist_app/components/popin_text.dart';
 import 'package:turist_app/utils/app_colors.dart';
@@ -21,7 +19,9 @@ class SarahEditProfile extends StatefulWidget {
     required this.name,
     required this.email,
     required this.phoneNumber,
-    this.profileImageUrl, required AppUser user, required String userId,
+    this.profileImageUrl,
+    required AppUser user,
+    required String userId,
   });
 
   @override
@@ -35,8 +35,6 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
   late TextEditingController currentPasswordController;
   late TextEditingController newPasswordController;
 
-  final ImagePicker _picker = ImagePicker();
-  File? _selectedImage;
   String? _profileImageUrl;
   bool isLoading = false;
 
@@ -45,6 +43,7 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
     super.initState();
     nameController = TextEditingController(text: widget.name);
     emailController = TextEditingController(text: widget.email);
+    // ✅ Phone controller shows the phone number from Firestore
     phoneController = TextEditingController(text: widget.phoneNumber);
     currentPasswordController = TextEditingController();
     newPasswordController = TextEditingController();
@@ -59,38 +58,6 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
     currentPasswordController.dispose();
     newPasswordController.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickImage() async {
-    try {
-      final XFile? pickedImage = await _picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 500,
-        maxHeight: 500,
-        imageQuality: 80,
-      );
-
-      if (pickedImage != null) {
-        setState(() {
-          _selectedImage = File(pickedImage.path);
-        });
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Image selected! Click Save to update.'),
-            backgroundColor: AppColors.blueascent,
-          ),
-        );
-      }
-    } catch (e) {
-      print('Error picking image: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error picking image: $e'),
-          backgroundColor: AppColors.red,
-        ),
-      );
-    }
   }
 
   /// Re-authenticate user before sensitive changes
@@ -212,6 +179,7 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
         updateData['photoURL'] = imageUrl;
       }
 
+      // ✅ Update both collections
       await FirebaseFirestore.instance
           .collection('users')
           .doc(widget.uid)
@@ -331,14 +299,8 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
     );
   }
 
-  Future<String?> _uploadImageToStorage(File image) async {
-    // Implement Firebase Storage upload here
-    return null;
-  }
-
   /// Main method to save profile changes
   Future<void> saveProfile() async {
-    // ✅ Declare emailChanged at the top level of this method
     bool emailChanged = false;
     
     try {
@@ -365,17 +327,15 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
       final bool passwordChanged = newPassword.isNotEmpty;
       final bool nameChanged = newName != widget.name;
       final bool phoneChanged = newPhone != widget.phoneNumber;
-      final bool imageChanged = _selectedImage != null;
 
       print("=== Profile Update Summary ===");
       print("Email changed: $emailChanged");
       print("Password changed: $passwordChanged");
       print("Name changed: $nameChanged");
       print("Phone changed: $phoneChanged");
-      print("Image changed: $imageChanged");
 
       // If nothing changed
-      if (!emailChanged && !passwordChanged && !nameChanged && !phoneChanged && !imageChanged) {
+      if (!emailChanged && !passwordChanged && !nameChanged && !phoneChanged) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -393,12 +353,6 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
         await _reAuthenticate();
       }
 
-      // Upload image if changed
-      String? uploadedImageUrl;
-      if (imageChanged && _selectedImage != null) {
-        uploadedImageUrl = await _uploadImageToStorage(_selectedImage!);
-      }
-
       // STEP 1: Update email in Firebase Auth if changed
       if (emailChanged) {
         await _updateEmailInAuth(newEmail);
@@ -407,7 +361,7 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
           name: newName,
           email: widget.email, // Keep old email
           phoneNumber: newPhone,
-          imageUrl: uploadedImageUrl ?? _profileImageUrl,
+          imageUrl: _profileImageUrl,
         );
         
         // Show verification dialog
@@ -428,7 +382,7 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
         name: newName,
         email: newEmail,
         phoneNumber: newPhone,
-        imageUrl: uploadedImageUrl ?? _profileImageUrl,
+        imageUrl: _profileImageUrl,
       );
 
       // Show success message
@@ -503,81 +457,49 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
         );
       }
     } finally {
-      // ✅ Now emailChanged is accessible here
       if (mounted && !emailChanged) {
         setState(() => isLoading = false);
       }
     }
   }
 
+  // ✅ Profile image display (no selection)
   Widget _buildProfileImage() {
     return Center(
-      child: GestureDetector(
-        onTap: _pickImage,
-        child: Stack(
-          children: [
-            CircleAvatar(
-              radius: 60,
-              backgroundColor: Colors.grey[200],
-              child: _selectedImage != null
-                  ? ClipOval(
-                      child: Image.file(
-                        _selectedImage!,
-                        width: 120,
-                        height: 120,
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  : _profileImageUrl != null && _profileImageUrl!.isNotEmpty && _profileImageUrl!.startsWith('http')
-                      ? ClipOval(
-                          child: Image.network(
-                            _profileImageUrl!,
-                            width: 120,
-                            height: 120,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return ClipOval(
-                                child: Image.asset(
-                                  'assets/guider.png',
-                                  width: 120,
-                                  height: 120,
-                                  fit: BoxFit.cover,
-                                ),
-                              );
-                            },
-                          ),
-                        )
-                      : ClipOval(
+      child: Stack(
+        children: [
+          CircleAvatar(
+            radius: 60,
+            backgroundColor: Colors.grey[200],
+            child: _profileImageUrl != null && _profileImageUrl!.isNotEmpty && _profileImageUrl!.startsWith('http')
+                ? ClipOval(
+                    child: Image.network(
+                      _profileImageUrl!,
+                      width: 120,
+                      height: 120,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return ClipOval(
                           child: Image.asset(
                             'assets/guider.png',
                             width: 120,
                             height: 120,
                             fit: BoxFit.cover,
                           ),
-                        ),
-            ),
-            Positioned(
-              bottom: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.blueascent,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white,
-                    width: 2,
+                        );
+                      },
+                    ),
+                  )
+                : ClipOval(
+                    child: Image.asset(
+                      'assets/guider.png',
+                      width: 120,
+                      height: 120,
+                      fit: BoxFit.cover,
+                    ),
                   ),
-                ),
-                child: const Icon(
-                  Icons.camera_alt,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -657,16 +579,8 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildProfileImage(),
-                const SizedBox(height: 8),
-                Center(
-                  child: inter(
-                    text: 'Tap to change profile photo',
-                    fontSize: 12,
-                    color: AppColors.grey,
-                    fw: FontWeight.w400,
-                  ),
-                ),
+                // Profile Image Display (No selection)
+              
                 const SizedBox(height: 24),
 
                 popintext(
@@ -684,6 +598,8 @@ class _SarahEditProfileState extends State<SarahEditProfile> {
                   enabled: true,
                   hint: 'Enter new email address',
                 ),
+                
+                // ✅ Phone Number field - shows phone number from signupuser collection
                 _buildField(
                   'Phone Number',
                   phoneController,
